@@ -41,8 +41,8 @@ export default async function GuidePage({ params }: Props) {
     inLanguage: "zh-TW",
     datePublished: fm.date,
     ...(fm.dateModified ? { dateModified: fm.dateModified } : {}),
-    author: { "@type": "Person", "@id": "https://chaozhibai.ai/about#baibai", name: "白白", alternateName: "超直白 白白", url: "https://chaozhibai.ai/about" },
-    publisher: { "@type": "Organization", "@id": "https://chaozhibai.ai/#organization", name: "超直白行銷", url: "https://chaozhibai.ai" },
+    author: { "@type": "Person", "@id": "https://chaozhibai.ai/about#baibai", name: "白白", alternateName: ["超直白 白白", "Chaozhibai"], url: "https://chaozhibai.ai/about" },
+    publisher: { "@type": "Organization", "@id": "https://chaozhibai.ai/#organization", name: "超直白行銷", alternateName: ["超直白", "Chaozhibai"], url: "https://chaozhibai.ai" },
     mainEntityOfPage: url,
     isPartOf: { "@type": "WebSite", name: siteConfig.name, url: siteConfig.url },
     about: { "@type": "Course", "@id": `${siteConfig.url}/#course` },
@@ -71,7 +71,7 @@ export default async function GuidePage({ params }: Props) {
         <header className="guide-article-head">
           <time dateTime={fm.date}>{fm.date}</time>{fm.dateModified && fm.dateModified !== fm.date && <time dateTime={fm.dateModified}> · 更新 {fm.dateModified}</time>}
           <h1>{fm.title}</h1>
-          <p className="guide-byline">作者：超直白行銷 白白（AI IP 兩日班主講）</p>
+          <p className="guide-byline">作者：超直白行銷（Chaozhibai）白白｜AI IP 兩日班主講</p>
           {fm.source && <p className="guide-byline">本文同步刊登於<a href={fm.source}>超直白行銷官網</a>，課程站版本供報名前閱讀。</p>}
         </header>
         <section className="guide-summary" aria-label="重點摘要"><strong>先講答案</strong>{fm.summary}</section>
