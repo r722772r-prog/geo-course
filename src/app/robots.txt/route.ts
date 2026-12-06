@@ -38,6 +38,15 @@ Allow: /
 User-Agent: Claude-SearchBot
 Allow: /
 
+User-Agent: Claude-User
+Allow: /
+
+User-Agent: ClaudeBot
+Allow: /
+
+User-Agent: Claude-SearchBot
+Allow: /
+
 User-Agent: Claude-Web
 Allow: /
 
