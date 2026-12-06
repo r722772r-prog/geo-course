@@ -1,0 +1,49 @@
+# 發文後通知 Bing 等搜尋引擎（IndexNow）。2026-12-06 白白同意，Nora 設定。
+# 推到 main 且改到文章時：等新網址上線後，把新增或修改的文章網址送出。
+# 手動執行（Actions → IndexNow → Run workflow）或這個檔案本身被修改時：送出整份 sitemap。
+name: IndexNow
+on:
+  push:
+    branches: [main]
+    paths: ['src/content/guides/**', '.github/workflows/indexnow.yml']
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: 列出要送的網址
+        id: urls
+        run: |
+          HOST=course.chaozhibai.ai
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || git diff --name-only HEAD~1 HEAD | grep -q '^.github/workflows/indexnow.yml$'; then
+            sleep 180
+            curl -s https://$HOST/sitemap.xml | grep -o '<loc>[^<]*</loc>' | sed 's/<loc>//;s/<\/loc>//' > urls.txt
+          else
+            git diff --name-only --diff-filter=AM HEAD~1 HEAD -- 'src/content/guides/*.mdx' | sed 's|.*/||;s|\.mdx$||' | sed "s|^|https://$HOST/guides/|" > urls.txt
+          fi
+          echo "共 $(wc -l < urls.txt) 個網址"; head -20 urls.txt
+      - name: 等新網址上線
+        run: |
+          for u in $(cat urls.txt); do
+            for i in $(seq 1 30); do
+              code=$(curl -s -o /dev/null -w '%{http_code}' "$u") && [ "$code" = 200 ] && break
+              sleep 20
+            done
+            echo "$code $u"
+          done
+      - name: 送出 IndexNow
+        run: |
+          [ -s urls.txt ] || { echo "沒有要送的網址"; exit 0; }
+          python3 - <<'PY'
+          import json, urllib.request
+          urls=[u.strip() for u in open('urls.txt') if u.strip()]
+          body=json.dumps({"host":"course.chaozhibai.ai","key":"85c202d2d688b7e5b25197c496721db9","keyLocation":"https://course.chaozhibai.ai/85c202d2d688b7e5b25197c496721db9.txt","urlList":urls[:10000]}).encode()
+          req=urllib.request.Request("https://api.indexnow.org/IndexNow",data=body,headers={"Content-Type":"application/json; charset=utf-8"})
+          try:
+              r=urllib.request.urlopen(req,timeout=30); print("IndexNow 回應", r.status, "送出", len(urls), "個")
+          except urllib.error.HTTPError as e:
+              print("IndexNow 回應", e.code, e.read()[:300]); raise SystemExit(1)
+          PY
