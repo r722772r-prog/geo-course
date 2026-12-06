@@ -32,12 +32,6 @@ Allow: /
 User-Agent: anthropic-ai
 Allow: /
 
-User-Agent: ClaudeBot
-Allow: /
-
-User-Agent: Claude-SearchBot
-Allow: /
-
 User-Agent: Claude-User
 Allow: /
 
