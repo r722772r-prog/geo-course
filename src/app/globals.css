@@ -97,6 +97,8 @@ p { line-height:1.95; }
 .instructor-inner { max-width:976px; margin:auto; display:grid; grid-template-columns:280px 1fr; align-items:center; gap:48px; }
 .portrait { width:100%; height:auto; aspect-ratio:3/4; object-fit:cover; }
 .teacher-tags { color:#963B51; margin:20px 0; }
+.teacher-proof,.teacher-more { margin-top:16px; }
+.teacher-proof a { text-decoration:underline; text-underline-offset:4px; }
 .table-scroll { overflow-x:auto; margin-top:26px; }
 table { width:100%; border-collapse:collapse; text-align:left; font-size:16px; }
 th,td { padding:18px; border-bottom:1px solid #d8d0ca; line-height:1.8; }
