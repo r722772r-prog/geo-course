@@ -78,8 +78,9 @@
 .reference-card-notes{background:#f8f5f2;border-top-color:#1a1a1a}
 .reference-card h3{font-size:22px;margin:0 0 14px}
 .reference-card li:first-child{border-top:0;padding-top:0}
-.reference-card-notes li{padding-left:22px;position:relative}
-.reference-card-notes li::before{content:"";position:absolute;left:0;top:21px;width:10px;height:10px;background:#ae445a}
+.reference-grid .reference-card-notes li{padding-left:22px;position:relative}
+.reference-grid .reference-card-notes li::before{content:"";position:absolute;left:0;top:18px;width:10px;height:10px;background:#ae445a}
+.reference-grid .reference-card-notes li:first-child::before{top:8px}
 .reference-grid>div{min-width:0}
 .reference-grid h3{font-size:19px;font-weight:700;margin:0 0 8px;color:#873348}
 .reference-grid ul{list-style:none;margin:0;padding:0}
