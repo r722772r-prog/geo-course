@@ -1,0 +1,119 @@
+---
+title: "AI 角色影片的提示詞怎麼寫？一顆鏡頭分八段寫：風格、場景、參考圖、鏡頭、動作、光線、排除、聲音"
+date: "2026-12-12"
+dateModified: "2026-12-12"
+description: "AI 角色影片的提示詞，一次只寫一顆鏡頭，分成八段：風格、場景、參考圖各管什麼、鏡頭和秒數、動作、光線、不要出現的東西、聲音。每一段只寫看得到、聽得到的事，長相交給角色圖，情緒換成動作。附一份可以照填的英文模板、一個填好的範例，以及生出來不對時先改哪一段。"
+summary: "AI 角色影片的提示詞一次只寫一顆鏡頭，分八段：STYLE 風格、SCENE 誰在哪裡做什麼、REFERENCES 每張參考圖只管哪個部分、SHOT 一個連續畫面幾秒和景別、ACTION 一步一步的動作、LIGHTING 光從哪裡來、EXCLUDE 不要多的人和字幕浮水印、AUDIO 台詞和不要背景音樂。三個原則：長相不寫，交給角色圖；情緒不寫形容詞，換成看得到的動作；一顆只放一個主要動作。生出來不對，只改對應的那一段。"
+faqs:
+  - q: "提示詞一定要用英文寫嗎？"
+    a: "多數生影片工具吃英文比較穩。不會寫英文沒關係，用中文把八段的內容講給 ChatGPT 或 Claude，請它照分段格式翻成英文，台詞保留中文。"
+  - q: "角色的長相要不要寫進提示詞？"
+    a: "不要。長相和衣服交給角色圖。提示詞裡再寫一次，跟參考圖對不上的地方，反而容易讓臉跑掉。"
+  - q: "一顆鏡頭的提示詞可以寫兩個動作嗎？"
+    a: "盡量不要。一顆只放一個主要動作，動作多了容易演不完或亂接。第二個動作拆到下一顆。"
+  - q: "為什麼生出來有背景音樂？"
+    a: "AUDIO 那段最後要明寫 No music, no background score。寫了還是偶爾會出現，重生一次就好。配樂留到剪輯時再統一放。"
+related:
+  - storyboard-then-shots
+  - pick-usable-generated-shots
+  - ai-character-consistency-five-settings
+  - ai-short-transition-and-color
+  - per-second-script-sheet
+---
+
+AI 角色影片的提示詞，一次只寫一顆鏡頭，分成八段寫：**風格、場景、參考圖、鏡頭、動作、光線、排除、聲音**。每一段只寫看得到、聽得到的事。三個原則：長相不寫，交給角色圖；情緒不寫形容詞，換成動作；一顆鏡頭只放一個主要動作。
+
+## 寫之前要準備什麼？
+
+- **角色圖**：三視圖或正面照，決定臉、頭髮、衣服。
+- **場景圖**：沒有人的空景，決定地點和道具。
+- **這一顆的分鏡圖**：決定人站在哪、鏡頭多遠。分鏡圖怎麼做，見 [AI 影片為什麼要先做分鏡圖？](/guides/storyboard-then-shots)。
+- **逐秒腳本裡的這一格**：秒數、動作、台詞，見 [逐秒腳本怎麼寫？](/guides/per-second-script-sheet)。
+
+## 八段各寫什麼？
+
+| 段落 | 寫什麼 | 範例 |
+|---|---|---|
+| STYLE 風格 | 整體質感和色調 | Cinematic, photoreal, warm color grade |
+| SCENE 場景 | 一句話：誰、在哪裡、做什麼、白天或晚上 | A barista wipes the counter in a small coffee shop. Evening. |
+| REFERENCES 參考圖 | 每張圖只管哪個部分 | @Image1 是角色：只管臉、頭髮、衣服 |
+| SHOT 鏡頭 | 一個連續畫面、幾秒、遠中近、鏡頭動不動 | One continuous shot, 5 seconds. Medium shot. Camera: static. |
+| ACTION 動作 | 一步一步寫，只寫看得到的 | 擦吧台、停下、抬頭看門口、淡淡一笑 |
+| LIGHTING 光線 | 光從哪裡來、照在臉上是什麼樣子 | warm lamp light from above, soft shadows on her face |
+| EXCLUDE 排除 | 不要出現的東西 | No extra people. No subtitles, no watermark. |
+| AUDIO 聲音 | 台詞（保留中文）、環境音、不要配樂 | No music, no background score. |
+
+## 可以照填的模板長什麼樣？
+
+方括號換成你自己的內容，其他照抄：
+
+```
+STYLE: Cinematic, photoreal, [warm] color grade, shallow depth of field, soft film grain.
+
+SCENE: [誰] [在做什麼] in [哪裡]. [白天或晚上].
+
+REFERENCES:
+@Image1 is the character: face, hair and outfit only. Keep them identical in every frame.
+@Image2 is the location: room and props only.
+@Image3 is the storyboard: framing and positions of people and objects only. Ignore its drawing style and any text on it.
+
+SHOT: One continuous shot, [5] seconds. [Medium shot]. Camera: [static].
+
+ACTION: [角色的動作，一步一步寫，只寫看得到的]
+
+LIGHTING: [光從哪裡來、照在哪裡]
+
+EXCLUDE: No extra people. No on-screen text, no subtitles, no watermark, no logo.
+
+AUDIO: [角色名字] says in Taiwanese Mandarin, natural pace: "[台詞，保留中文]" Natural room sound only. No music, no background score.
+```
+
+沒有台詞的鏡頭，AUDIO 改成：No one speaks. Natural room sound only. No music, no background score.
+
+## 填好的範例長什麼樣？
+
+鏡頭：咖啡店店員小安在擦吧台，抬頭看到熟客進門。5 秒，中景，鏡頭不動。
+
+```
+STYLE: Cinematic, photoreal, warm color grade, shallow depth of field, soft film grain.
+SCENE: A young female barista wipes the counter in a small coffee shop. Evening.
+REFERENCES:
+@Image1 is the character: face, hair and outfit only. Keep them identical in every frame.
+@Image2 is the location: room and props only.
+@Image3 is the storyboard: framing and positions of people and objects only. Ignore its drawing style and any text on it.
+SHOT: One continuous shot, 5 seconds. Medium shot. Camera: static.
+ACTION: She wipes the counter with a cloth, stops, looks up toward the door, and gives a small tired smile.
+LIGHTING: Warm pendant lamp light from above the counter, soft shadows on her face, dim background.
+EXCLUDE: No extra people. No on-screen text, no subtitles, no watermark, no logo.
+AUDIO: 小安 says in Taiwanese Mandarin, natural pace: "又是你，今天要喝什麼？" Natural room sound only. No music, no background score.
+```
+
+## 寫的時候最常犯哪些錯？
+
+- **寫長相**：「長髮、大眼睛」寫進去，跟角色圖打架，臉反而跑掉。
+- **寫情緒形容詞**：「她很生氣」AI 不知道怎麼演，改成「她皺眉，把杯子重重放下」。
+- **一顆塞兩個動作**：走進來、坐下、拿手機、講話，演不完。拆成兩顆。
+- **台詞太長**：一顆的台詞超過 15 個字，常常講不完或口型跟不上，拆開。
+- **鏡頭運動亂寫**：先用 static（不動）或 slow push in（慢慢推近），熟了再試別的。
+- **沒寫不要配樂**：每一顆配樂不一樣，剪起來會亂。
+
+## 生出來不對，先改哪一段？
+
+| 狀況 | 改哪裡 |
+|---|---|
+| 有背景音樂 | AUDIO 最後一句有沒有寫 No music |
+| 畫面出現字幕或怪字 | EXCLUDE 有沒有照抄 |
+| 臉跟角色圖不像 | 角色圖放在第一張；提示詞刪掉長相描述 |
+| 多出不認識的人 | EXCLUDE 寫 No extra people；ACTION 別提沒上傳的人 |
+| 人站的位置不對 | 分鏡圖有沒有上傳 |
+| 動作演不完 | 一顆只留一個動作 |
+
+一次只改一段，才知道是哪個改動有用。生出來的鏡頭怎麼挑，見 [AI 生成的鏡頭怎麼挑？](/guides/pick-usable-generated-shots)。
+
+## 不會寫英文怎麼辦？
+
+用中文把這一顆的秒數、遠近、鏡頭動不動、誰在哪裡做什麼、台詞、想要的感覺講給 ChatGPT 或 Claude（免費版就可以），請它照上面八段格式輸出英文，台詞保留中文。拿到後檢查三件事：有沒有多寫長相、EXCLUDE 和 AUDIO 有沒有在、是不是一顆只有一個動作。
+
+## 兩日班會練到嗎？
+
+AI IP 兩日班 Day 1「分鏡與第一顆影片」單元，會用一段固定的提示詞助手，把故事板的每一格轉成這八段英文，再一顆一顆生成。課程費用首期 NT$2,900，之後逐步調漲，資訊在 [課程首頁](/)。
