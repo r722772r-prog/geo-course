@@ -1,0 +1,112 @@
+---
+title: "AI 角色三視圖怎麼生？用 Higgsfield 做出同一個人正面、斜側、側面的七個步驟"
+date: "2026-12-15"
+dateModified: "2026-12-15"
+description: "AI 角色三視圖是同一個人的正面、斜側、側面並排在一張圖上，之後每一顆鏡頭都拿它當參考，臉才不會跑掉。做法七步：先定外表、複製三視圖提示詞、換掉四行方括號、在 Higgsfield 選 GPT Image 2.6 Sunburst、比例選 16:9 生成、檢查三個角度是不是同一個人、下載存檔不再換。附提示詞模板、填好的範例、換衣服的做法，以及生出來不對時怎麼改。"
+summary: "三視圖是 AI 角色帳號的地基：同一個人三個角度並排，之後生每一顆鏡頭都拿它當角色參考圖。七步：一、先寫好髮型、臉的特徵、年紀膚色、上衣；二、複製三視圖提示詞；三、只換四行方括號，中文也可以；四、Higgsfield 上方點「影像」，模型選 GPT Image 2.6 Sunburst；五、比例 16:9，按生成；六、檢查三個角度的髮型、配件、痣是不是一樣，不一樣就改字重生；七、滿意就下載，檔名寫角色名字，定了就不要再換。換衣服用另一段提示詞，先上傳三視圖，臉不變只換衣服。"
+faqs:
+  - q: "一定要用 Higgsfield 嗎？"
+    a: "不一定，能吃英文提示詞、能生 16:9 圖片的生圖工具都可以。這篇用 Higgsfield 是因為兩日班上課用它，介面名稱以你當下看到的畫面為準。"
+  - q: "三視圖要生幾張？"
+    a: "一個角色一張就好，滿意了就固定。腳本裡會出場的人，一個人生一張。想要更多角度（例如低頭、抬頭）可以另外再生，但臉要跟這張一樣。"
+  - q: "生出來很像某個明星怎麼辦？"
+    a: "改臉的特徵那一行重生，加一兩個辨識點（例如痣、眉形、眼鏡）。商業使用的角色要是原創，不要刻意做得像真人或明星。"
+  - q: "可以用中文寫方括號裡的內容嗎？"
+    a: "可以。整段的框架保留英文，方括號裡寫中文通常也生得出來；不放心就請 ChatGPT 或 Claude 幫你把那四行翻成英文。"
+related:
+  - ai-image-uses-in-character-account
+  - ai-character-consistency-five-settings
+  - ai-character-four-fields
+  - ai-character-outfit-change
+  - storyboard-then-shots
+---
+
+AI 角色三視圖是同一個人的正面、斜側、側面並排在一張圖上。之後每一顆鏡頭都拿它當角色參考圖，臉才不會一支一支跑掉。做法七步：**先定外表、複製提示詞、換四行方括號、選模型、16:9 生成、檢查三個角度、下載存檔不再換**。
+
+## 生之前要先決定什麼？
+
+先把角色的外表寫下來，只要四樣：
+
+| 項目 | 怎麼寫 | 範例 |
+|---|---|---|
+| 年紀和膚色 | 性別、大概年紀、哪裡人 | 二十多歲女生，台灣人，膚色偏白 |
+| 臉 | 臉型，加一到兩個讓人記得的特徵 | 鵝蛋臉、眼神很利、臉頰一顆小痣 |
+| 頭髮 | 顏色、長度、髮型，一種就好之後不換 | 酒紅色長捲髮、中分、空氣瀏海 |
+| 上衣 | 顏色和樣式 | 淡紫色針織外套 |
+
+個性先想好，再決定長相，做法見 [AI 角色設定要寫哪幾欄？](/guides/ai-character-four-fields)。
+
+## 第一步：複製三視圖提示詞
+
+```
+Character sheet, three views of the same person side by side on one sheet — front view on the left, three-quarter view in the middle, side profile on the right, head and shoulders, identical original character on all views, plain white seamless studio background,
+[性別和年紀，例：a woman in her mid 20s], [哪裡人、膚色，例：Taiwanese, fair skin],
+[臉：臉型，加一到兩個特徵],
+[頭髮：顏色、長度、髮型],
+wearing [上衣],
+visible natural skin texture, no beauty filter, soft diffused studio lighting, photoreal, sharp focus, 4K,
+no text, no watermark, no logos, no frame borders, no extra people.
+```
+
+第一段的意思是「同一個人、三個角度並排、白背景」，最後兩行是「畫質要好、不要文字和浮水印」。這兩部分照抄。
+
+## 第二步：只換四行方括號
+
+把上面決定的四樣填進去。填好長這樣：
+
+```
+a woman in her mid 20s, Taiwanese, fair skin,
+oval face, sharp eyes, a small mole on the cheek,
+long wavy wine-red hair with a middle part and wispy bangs,
+wearing a lavender knit cardigan,
+```
+
+不會寫英文，用中文寫也可以，或請 ChatGPT、Claude 照你的人物設定幫你填這四行。
+
+## 第三步：打開 Higgsfield，選模型
+
+1. 打開 Higgsfield，上方點「影像」。
+2. 右邊「模型」那一欄，選 GPT Image 2.6 Sunburst。
+
+工具介面常常更新，按鈕名稱以你看到的畫面為準。
+
+## 第四步：貼上提示詞，比例選 16:9，按生成
+
+把整段貼進提示詞欄，確認模型是 GPT Image 2.6 Sunburst，比例選 16:9（三個角度橫著並排需要寬一點的畫面），按生成。
+
+## 第五步：檢查三個角度是不是同一個人
+
+逐一看：
+
+- 髮型、髮色三個角度一樣嗎？
+- 痣、眼鏡、耳環這類辨識點有沒有在每個角度都出現？
+- 斜側和側面的臉，看起來還是同一個人嗎？
+- 背景是不是乾淨的白色、沒有多出文字或其他人？
+
+不一樣就改方括號裡的字再生一次，例如把特徵寫得更具體。
+
+## 第六步：下載，存進資料夾
+
+滿意就下載，檔名寫角色的名字，跟之後的場景圖放同一個資料夾。**定了就不要再換**：換一張三視圖，之後每一顆鏡頭的臉都會跟著變。一致性還要注意哪些地方，見 [AI 角色怎麼不穿幫？](/guides/ai-character-consistency-five-settings)。
+
+## 第七步：要換衣服，用另一段提示詞
+
+先把三視圖上傳到參考圖，再貼這一段。臉是同一張，只換衣服：
+
+```
+Use the attached image as the character's face and hair. Keep the face identical.
+Character wardrobe sheet, the same person on one sheet — a close-up portrait on the left, then full-body front view, side view and back view, standing neutrally, full figure in frame head to shoes, plain light grey studio background,
+wearing [上衣：顏色、樣式], [下身：顏色、樣式], [鞋子], [配件，沒有就刪掉],
+identical outfit and proportions across all views, soft diffused studio lighting, photoreal, sharp focus, 4K,
+no text, no watermark, no logos, no extra people.
+```
+
+服裝固定一到兩套就好，每一集都換，觀眾會認不得，做法見 [AI 角色可以換衣服嗎？](/guides/ai-character-outfit-change)。
+
+## 三視圖做好之後用在哪？
+
+生場景圖、做分鏡圖、生每一顆影片時，都把三視圖放在角色參考圖。下一步見 [AI 影片為什麼要先做分鏡圖？](/guides/storyboard-then-shots)。三視圖以外，AI 生圖在角色帳號還用在哪些地方，見 [AI 生圖在 AI 角色帳號裡用在哪？](/guides/ai-image-uses-in-character-account)。
+
+## 兩日班會做到嗎？
+
+AI IP 兩日班 Day 1「照腳本生人物和場景」單元，會照這個順序做出主角的三視圖和場景圖。課程費用首期 NT$2,900，之後逐步調漲，資訊在 [課程首頁](/)。
