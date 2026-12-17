@@ -86,7 +86,7 @@ export default function CourseRegistration() {
     </form> : <div className="registration-complete" ref={confirmation} tabIndex={-1} role="region" aria-label="報名資料已收件">
       <p className="eyebrow">資料已保存 · 尚待付款與核對</p><h3>報名資料已收件</h3><p>登記編號：<strong>{saved.id}</strong><br/>請保存此編號，方便聯絡查詢。</p>
       {saved.paymentUrl && Date.now() <= Date.parse(registrationClosesAt) ? <><p>下一步前往藍新支付 <strong>{FEE}</strong>。請填與報名表相同的姓名與手機；若你已完成付款，請勿重複繳費。</p><a className="cta" href={saved.paymentUrl} target="_blank" rel="noopener noreferrer">前往藍新付款 {FEE} ↗</a><p>按了沒有反應？請長按上面的按鈕，選「在瀏覽器開啟」。這個付款連結會一直留在這一頁，晚一點回來也找得到。</p></> : <p>本期付款期限已到，請聯絡主辦核對，勿使用舊連結付款。</p>}
-      <p>付款由藍新金流處理；本頁不會自動判定付款成功。主辦核對後，才會另行提供報名確認通知。未收到確認時，請以登記編號聯絡官方 LINE。</p>
+      <p>付款由藍新金流處理；本頁不會自動判定付款成功。付款成功後，確認信會寄到你填的 Email，信裡有課程 LINE 社群怎麼加和課前準備。沒收到請先看垃圾信匣，還是沒有，請以登記編號聯絡官方 LINE。</p>
     </div>}
     <p className="registration-error" role="status" aria-live="polite">{error}</p>
     {open && !saved && fallback === "duplicate" && <div className="registration-direct"><p><strong>這支手機之前已經填過表了，不用再填一次。</strong><br/>還沒付款的話，直接付款就好：</p><a className="cta" href={paymentUrl} target="_blank" rel="noopener noreferrer">前往藍新付款 {FEE} ↗</a><p>付款時請填跟報名表一樣的姓名和手機。已經付過的話請不要重複付款。</p></div>}

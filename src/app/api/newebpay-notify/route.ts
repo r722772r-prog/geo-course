@@ -1,3 +1,4 @@
+import { openCourseCommunity } from "@/lib/course-community";
 import { paidMail, registrationTerm, registrationVersion } from "@/lib/course-registration";
 import { decryptTradeInfo, epgEventKind, pickEpgFields, pickPaymentFields, verifyCheckCode, verifyTradeSha } from "@/lib/newebpay";
 
@@ -66,6 +67,8 @@ export async function POST(request: Request) {
     status = String(form.Status || ""); fields = pickEpgFields(form); kind = epgEventKind(form);
   }
 
+  // 課程 LINE 社群的連結和密碼（確認信最前面要用）。解不開就是 null：信裡改寫「另外傳給你」，下面的通知多一行提醒。
+  const community = kind === "paid" ? openCourseCommunity() : null;
   const who = [fields.PayerName, fields.PayerTel, fields.PayerEmail].filter(Boolean).join("｜");
   const head = kind === "paid" ? "✅ 藍新付款成功" : kind === "code_issued" ? "🕒 藍新：對方已取得繳費代碼（尚未付款）" : `⚠️ 藍新交易失敗（${status}）`;
   const summary = (result: ReceiverResult | null | undefined) => [head,
@@ -74,6 +77,7 @@ export async function POST(request: Request) {
     fields.ConsigneeRemark ? `留言：${fields.ConsigneeRemark}` : "",
     `交易號：${fields.TradeNo || "?"}`,
     `時間：${taipeiNow()}`,
+    kind === "paid" && !community ? "⚠️ 確認信沒有帶到 LINE 社群的連結和密碼，請手動傳給他。" : "",
     nextStep(kind, result),
   ].filter(Boolean).join("\n");
 
@@ -82,7 +86,7 @@ export async function POST(request: Request) {
   const forward: Promise<ReceiverResult | null> = endpoint && secret
     ? fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, cache: "no-store",
       body: JSON.stringify({ kind: "payment-notify", secret, status, event: kind, data: fields, receivedAt: new Date().toISOString(),
-        ...(kind === "paid" ? { term: { version: registrationVersion, name: registrationTerm.name, amount: registrationTerm.amount }, mail: paidMail } : {}) }),
+        ...(kind === "paid" ? { term: { version: registrationVersion, name: registrationTerm.name, amount: registrationTerm.amount }, mail: paidMail(community) } : {}) }),
       signal: AbortSignal.timeout(20000) }).then(response => response.json() as Promise<ReceiverResult>).catch(() => null)
     : Promise.resolve(null);
 
@@ -94,4 +98,5 @@ export async function POST(request: Request) {
   return ok("1");
 }
 
-export async function GET() { return ok("newebpay-notify ready"); }
+// community:on 代表確認信裡的 LINE 社群連結解得開（只回有沒有，不回內容）。
+export async function GET() { return ok(`newebpay-notify ready｜community:${openCourseCommunity() ? "on" : "off"}`); }

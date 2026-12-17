@@ -100,7 +100,8 @@ Apps Script：Code.gs 新增 `recordPayment_`，需「部署 → 管理部署 �
 藍新付款成功 → 課程站 `/api/newebpay-notify` 驗章後轉送 Code.gs（多帶 `term`：這一期的同意版本、名稱、金額；`mail`：確認信的寄件名稱、主旨、內文）→ Code.gs 到「報名名單」找**同一期、金額相同、狀態還是「待付款」**的那一列（先比手機，對不到再比 Email）→ 找到就把那一列標成「已付款」、填藍新交易編號與付款日期，並用 `MailApp` 寄確認信到**報名表填的 Email**。
 
 - 信從擁有這個 Apps Script 專案的 Google 帳號寄出（就是擁有報名試算表的那個信箱），學員直接回信會回到那裡。
-- 信的內容在課程站 `src/lib/course-registration.ts` 的 `paidMail`。改信只要改課程站、推上線，**Google 不用重新部署**。`{{name}}`、`{{amount}}`、`{{course}}`、`{{tradeNo}}` 會被換掉。
+- 信的內容在課程站 `src/lib/course-registration.ts` 的 `paidMail()`（2026-12-18 起含課前工具包，最前面先請學員加入課程 LINE 社群）。改信只要改課程站、推上線，**Google 不用重新部署**。
+- 課程 LINE 社群的加入連結和參加密碼**不寫明文**（這個倉庫是公開的）：加密成一串放在 `src/lib/course-community.ts`，鑰匙從正式站的 `LINE_CHANNEL_ACCESS_TOKEN` 算出來。換連結、換密碼或 LINE 權杖重發後，照 `scripts/seal-course-community.mjs` 開頭的說明重新產生。打開 `/api/newebpay-notify` 看到 `community:on` 才算對上；`off` 時信裡會改寫「另外傳給你」，LINE 付款通知會多一行提醒手動傳。`{{name}}`、`{{amount}}`、`{{course}}`、`{{tradeNo}}` 會被換掉。
 - 對不到（別的課程走同一個通知網址、付款時填了不同的手機和 Email、同一個人重複付款）：付款紀錄照記，報名名單不動、不寄信。
 - 「付款紀錄」分頁多一欄「確認信」：`已寄`、`報名名單對不到`、`寄信失敗`、`今天的寄信額度用完了`……。
 - LINE 付款通知最後一行會寫結果：已自動寄出／對到了但信沒寄出／對不到要人工處理。LINE 最多等試算表 9 秒，等不到就先發。
@@ -121,4 +122,4 @@ Gmail 一般帳號用 `MailApp` 一天可寄 100 封，夠用。
 真的流程只能用一筆真的付款驗：上線後用自己的手機和 Email 填報名表、刷 4,900，看信有沒有到、LINE 通知最後一行、報名名單那一列，再到藍新後台退款。
 
 ### 下次換期
-`src/lib/course-registration.ts` 的 `paidMail`（主旨和內文裡的日期、時間、金額說明）跟著期別一起改。
+`src/lib/course-registration.ts` 的 `paidMail()`（主旨和內文裡的日期、時間、工具價格說明）跟著期別一起改；新一期的 LINE 社群連結和密碼照上面的方式重新加密，換掉 `src/lib/course-community.ts` 那一串。
