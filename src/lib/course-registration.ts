@@ -5,10 +5,12 @@ export const paymentUrl = "https://core.newebpay.com/EPG/chaozhibai/VGKVTF";
 export const registrationClosesAt = "2027-01-22T23:59:59+08:00";
 export const registrationTerm = { name: "AI IP 兩日班｜2027/1/23–24", amount: 4900, closesAt: registrationClosesAt };
 // 付款成功後自動寄給學員的確認信，換期時跟上面的日期一起改。
-// 由試算表收件程式（Code.gs）用擁有報名試算表的那個 Google 信箱寄出，學員直接回信就會回到那個信箱。
+// 由試算表收件程式（Code.gs）寄出。寄件人是在 Google 那邊按授權、部署那支程式的 Google 帳號，不一定是課程信箱；
+// replyTo 是學員按「回覆」時會回到的信箱，跟課程站頁尾的聯絡信箱同一個。
 // 只有「這一期、金額相同、報名表上還在待付款」的那一筆才會寄。{{name}} 換成報名表填的姓名，{{amount}} 換成實際付款金額。
 export const paidMail = {
   fromName: "超直白行銷",
+  replyTo: "chaozhibai.ai@gmail.com",
   subject: "AI IP 兩日班｜報名成功，1/23、1/24 上課資訊",
   body: [
     "{{name}} 你好",

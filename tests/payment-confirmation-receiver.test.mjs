@@ -47,7 +47,7 @@ const register = (phone, email, name = '王小明', version = V2, amount = 4900)
   assert.equal(r.saved, true); return sheets['報名名單'].cells.length - 1;
 };
 sheets['報名名單'].appendRow(['登記編號', '送出識別碼', '內容核對碼', '登記時間（台北）', '姓名', '手機', 'Email', '想做的 AI IP 帳號', '課程', '金額', '付款狀態（主辦核對）', '藍新交易編號（主辦填）', '付款日期（主辦填）', '同意版本']);
-const mail = {fromName: '超直白行銷', subject: 'AI IP 兩日班｜報名成功', body: '{{name}} 你好\n收到你的學費 NT${{amount}} 了\n{{course}}\n{{tradeNo}}'};
+const mail = {fromName: '超直白行銷', replyTo: 'course@example.com', subject: 'AI IP 兩日班｜報名成功', body: '{{name}} 你好\n收到你的學費 NT${{amount}} 了\n{{course}}\n{{tradeNo}}'};
 const pay = (data, extra = {}) => post({kind: 'payment-notify', secret: 'unit-test-secret', status: 'SUCCESS', event: 'paid', term: {version: V2, name: term.name, amount: 4900}, mail,
   data: {Amt: '4900', PaymentType: 'CREDIT', MerchantOrderNo: 'EPG1', ...data}, ...extra});
 const reg = i => sheets['報名名單'].cells[i];
@@ -59,7 +59,7 @@ let r = pay({TradeNo: '26122012345678901', PayerName: '王小明', PayerTel: '09
 assert.deepEqual([r.ok, r.saved, r.matched, r.mailed, r.note], [true, true, true, true, '']);
 assert.deepEqual(reg(a).slice(10, 13), ['已付款', '26122012345678901', '2026-12-20']);
 assert.equal(mails.length, 1); assert.equal(mails[0].to, 'a@example.com'); assert.equal(mails[0].subject, 'AI IP 兩日班｜報名成功');
-assert.equal(mails[0].body, '王小明 你好\n收到你的學費 NT$4,900 了\nAI IP 兩日班｜2027/1/23–24\n26122012345678901'); assert.equal(mails[0].options.name, '超直白行銷');
+assert.equal(mails[0].body, '王小明 你好\n收到你的學費 NT$4,900 了\nAI IP 兩日班｜2027/1/23–24\n26122012345678901'); assert.equal(mails[0].options.name, '超直白行銷'); assert.equal(mails[0].options.replyTo, 'course@example.com', '學員回信要回到課程站指定的信箱');
 assert.equal(sheets['付款紀錄'].cells[0].length, 13); assert.equal(sheets['付款紀錄'].cells[0][12], '確認信'); assert.equal(lastPayment()[12], '已寄'); assert.equal(lastPayment()[5], '26122012345678901');
 assert.ok(sheets['付款紀錄'].textFormat.some(([range, format]) => range === 'F:J' && format === '@'), '交易編號與電話欄用純文字');
 
@@ -123,6 +123,10 @@ const i = register('0911222333', 'i@example.com', '=小\n美');
 r = pay({TradeNo: 'T-NAME', PayerTel: '0911222333'});
 assert.equal(r.mailed, true); assert.ok(mails.at(-1).body.startsWith('=小 美 你好\n'));
 assert.equal(reg(i)[4], "'=小\n美", '試算表裡仍保留防公式的寫法');
+// 回信地址格式不對（或想塞第二個收件人）：信照寄，但不帶回信地址
+const j = register('0922333444', 'j@example.com');
+r = pay({TradeNo: 'T-REPLY', PayerTel: '0922333444'}, {mail: {...mail, replyTo: 'a@example.com, b@example.com'}});
+assert.equal(r.mailed, true); assert.equal(mails.at(-1).to, 'j@example.com'); assert.ok(!('replyTo' in mails.at(-1).options));
 
 const pub = JSON.parse(sandbox.doGet().value); assert.equal(pub.accepts, 'term-from-site'); assert.equal(pub.mail, 'on-paid');
 assert.equal(typeof sandbox.authorizeMail, 'function');

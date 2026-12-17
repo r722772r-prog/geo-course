@@ -13,6 +13,7 @@ assert.equal(typeof reg.paidMail.subject, 'string'); assert.ok(reg.paidMail.subj
 assert.ok(reg.paidMail.body.length <= 6000 && reg.paidMail.body.includes('{{name}}') && reg.paidMail.body.includes('NT${{amount}}'));
 assert.ok(reg.paidMail.body.includes('2027/1/23') && reg.registrationVersion.startsWith('2027-01-23'), '信裡的日期要跟這一期同一天');
 assert.ok(!/保證|名額|最後/.test(reg.paidMail.body));
+assert.ok(/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(reg.paidMail.replyTo), '回信地址要是一個信箱');
 
 const env = {NEWEBPAY_HASH_KEY: 'abcdefg', NEWEBPAY_HASH_IV: '1234567', COURSE_REGISTRATION_WEBAPP_URL: 'https://script.google.com/macros/s/unit-test/exec', COURSE_REGISTRATION_SECRET: 'unit-test-secret', LINE_CHANNEL_ACCESS_TOKEN: 'line-token', LINE_NOTIFY_TO: 'U1, U2'};
 let receiver = async () => Response.json({ok: true, saved: true, matched: true, mailed: true, note: ''}), forwarded = [], pushed = [], timeoutMs = null;
