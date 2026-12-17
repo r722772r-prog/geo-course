@@ -61,3 +61,35 @@ Apps Script：Code.gs 新增 `recordPayment_`，需「部署 → 管理部署 �
 - 付款頁不寫接案池：付款頁的文字等於買到的東西，接案池的說明與條件留在課程站。
 - 上面「上線前確認」第 2 點說的舊課名與實體課程，已在這次改掉。
 
+
+## 2026-12-17 第二期換期（2027/1/23–24，NT$4,900）
+
+### 改了什麼
+- **期別資訊改由課程站帶入**：課程站送報名資料給 Apps Script 時多帶一個 `term`（課程名稱、金額、付款截止時間），加上原本的 `version`（同意版本）。Code.gs 不再寫死期別，只檢查格式：`version` 要符合 `YYYY-MM-DD-ai-ip-vN`；`term.name` 1–60 字、`term.amount` 1–200000 的整數、`term.closesAt` 要是看得懂的時間。
+- **截止判斷**用課程站帶來的 `term.closesAt`；試算表「課程」「金額」「同意版本」三欄寫的也是帶進來的值。
+- **重複手機只在同一期裡比**（第 14 欄「同意版本」相同才算重複）。第一期填過表的人，第二期可以再報。
+- `doGet` 改回 `{"ok":true,"service":"course-registration","accepts":"term-from-site"}`，看到 `accepts` 這一項就代表新版已經部署。
+- `recordPayment_`（付款紀錄）、`recordStoryRequest_`（故事版申請）、表頭欄位、指令碼屬性都沒動。第一、二期的報名寫在同一個「報名名單」分頁，用「課程」欄分。
+
+### 部署步驟（Google 這邊，只有這一次要做）
+1. 打開上面那個 Google 專案，把 `Code.gs` 整個換成本資料夾的 `Code.gs`，存檔。
+2. 右上「部署 → 管理部署作業 → 編輯（鉛筆）→ 版本選『新版本』→ 部署」。**不要選「新增部署作業」**，那樣網址會變。
+3. 指令碼屬性（`REGISTRATION_SECRET`、`REGISTRATION_SHEET_ID`）不要動。
+
+### 順序
+**Google 先部署，課程站後上線。** 反過來的話，課程站送出的新版本代號舊程式不認得，報名表會一直顯示「暫時無法確認收件結果」。
+先部署 Google 沒有風險：第一期已經在 2026/12/11 截止，舊版課程站不會再送報名進來；付款通知和故事版申請走的是另外兩條，不受影響。
+
+另外有一道保險：`src/lib/course-registration.ts` 的 `paymentUrl` 還是 `TODO_NEW_LINK` 佔位字樣時，正式站（Vercel production）的建置會直接失敗、網站留在上一版。先把藍新新連結換進去再推。
+
+### 怎麼確認
+- 瀏覽器打開網頁應用程式網址（上面 `COURSE_REGISTRATION_WEBAPP_URL` 那一條），畫面上那一行字要有 `"accepts":"term-from-site"`。
+- 課程站上線後，用一筆測試資料填報名表：試算表「報名名單」最下面多一列，「課程」是 `AI IP 兩日班｜2027/1/23–24`、「金額」4900、「同意版本」`2027-01-23-ai-ip-v2`。測完把那一列的付款狀態改成「已作廢」。
+- 本機測試：`node tests/course-registration-receiver.test.mjs`、`node tests/course-registration-api.test.mjs`、`node tests/course-registration.test.mjs`。
+
+### 下次換期要改哪些地方（Google 不用再動）
+1. `src/lib/course-registration.ts`：`registrationVersion`（日期換成新一期開課日、v 加一）、`paymentUrl`（藍新新連結）、`registrationClosesAt`、`registrationTerm` 的名稱與金額。
+2. `src/data/course.ts`：`refundRules`、`getPricing()` 的金額與標示、`days`、`poolSteps` 和 `faqs` 裡的日期。
+3. `src/components/CourseRegistration.tsx`：`STORE_KEY` 和報名區開頭那兩行日期文字（金額會自己跟著 `registrationTerm.amount`）。
+4. 寫死日期的頁面文字：`src/app/page.tsx`（首頁標籤、上課時間、費用說明、課程結構化資料的日期）、`src/app/refund/page.tsx`、`src/app/terms/page.tsx`、`src/app/llms.txt/route.ts`、`src/data/site.ts`、`src/components/GuideShell.tsx`、`src/components/CourseFit.tsx`。
+5. `src/content/guides/*.mdx` 裡寫到上課日期、時間、費用、回顧日、LINE 群期限的句子（全站搜尋上一期的日期最快）。

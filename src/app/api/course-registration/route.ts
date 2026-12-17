@@ -1,5 +1,5 @@
 import { createHmac } from "node:crypto";
-import { parseRegistration, paymentUrl, registrationClosesAt, registrationVersion } from "@/lib/course-registration";
+import { parseRegistration, paymentUrl, registrationClosesAt, registrationTerm, registrationVersion } from "@/lib/course-registration";
 
 export const runtime = "nodejs";
 const headers = { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" };
@@ -29,7 +29,7 @@ export async function POST(request: Request) {
     const rateKey = createHmac("sha256", secret).update(`${new Date().toISOString().slice(0, 10)}:${address}`).digest("hex");
     const result = await fetch(target, {
       method: "POST", headers: { "Content-Type": "application/json" }, cache: "no-store",
-      body: JSON.stringify({ kind: "course-registration", version: registrationVersion, secret, data, rateKey }),
+      body: JSON.stringify({ kind: "course-registration", version: registrationVersion, term: registrationTerm, secret, data, rateKey }),
       signal: AbortSignal.timeout(25000),
     });
     if (!result.ok) throw new Error("storage_unavailable");

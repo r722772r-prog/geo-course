@@ -8,15 +8,24 @@ const sheet={getLastRow:()=>rows.length+1,getRange:()=>({getValues:()=>rows.map(
 const sandbox={console:{log:()=>{}},Date,JSON,Utilities:{DigestAlgorithm:{SHA_256:'sha256'},computeDigest:(_,s)=>[...createHash('sha256').update(s).digest()],getUuid:()=> '01234567-89ab-4cde-8fff-123456789abc',formatDate:()=> '2026-11-01 20:00:00'},PropertiesService:{getScriptProperties:()=>({getProperty:k=>props.get(k)})},SpreadsheetApp:{openById:()=>({getSheetByName:()=>sheet}),flush:()=>{}},LockService:{getScriptLock:()=>({tryLock:()=>true,releaseLock:()=>{}})},CacheService:{getScriptCache:()=>({get:k=>cache.get(k),put:(k,v)=>cache.set(k,v)})},ContentService:{createTextOutput:result,MimeType:{JSON:'json'}}};
 vm.createContext(sandbox);vm.runInContext(readFileSync('integrations/course-registration/Code.gs','utf8'),sandbox);
 const data={requestId:'3e2abcde-0000-4000-8000-123456789abc',name:'=測試',phone:'0912345678',email:'test@example.com',goal:'=HYPERLINK("invalid")',consent:true,website:''};
-const body={kind:'course-registration',version:'2026-11-01-ai-ip-v1',secret:'unit-test-secret',rateKey:'a'.repeat(64),data};
+// 期別由課程站帶入；測試用很久以後才截止的期別，不受實際日期影響。
+const term={name:'AI IP 兩日班｜測試期',amount:4900,closesAt:'2099-01-01T00:00:00+08:00'};
+const body={kind:'course-registration',version:'2027-01-23-ai-ip-v2',term,secret:'unit-test-secret',rateKey:'a'.repeat(64),data};
 const post=b=>JSON.parse(sandbox.doPost({postData:{contents:JSON.stringify(b)}}).value);
 assert.equal(post({...body,secret:'wrong'}).error,'unauthorized'); assert.equal(rows.length,0);
 assert.equal(post({...body,data:{...data,consent:false}}).error,'invalid_request');
-const first=post(body);assert.equal(first.saved,true);assert.equal(rows.length,1);assert.equal(rows[0][4],"'=測試");assert.equal(rows[0][7][0],"'");assert.equal(rows[0][9],4900);
+for(const bad of [{version:'v2'},{version:undefined},{term:undefined},{term:{...term,name:''}},{term:{...term,name:'x'.repeat(61)}},{term:{...term,amount:'4900'}},{term:{...term,amount:0}},{term:{...term,amount:4900.5}},{term:{...term,closesAt:'not-a-date'}}])assert.equal(post({...body,...bad}).error,'invalid_request');
+assert.equal(post({...body,term:{...term,closesAt:'2020-01-01T00:00:00+08:00'}}).error,'closed');
+assert.equal(rows.length,0);
+const first=post(body);assert.equal(first.saved,true);assert.equal(rows.length,1);assert.equal(rows[0][4],"'=測試");assert.equal(rows[0][7][0],"'");assert.equal(rows[0][8],term.name);assert.equal(rows[0][9],4900);assert.equal(rows[0][13],body.version);
 assert.equal(post(body).id,first.id);assert.equal(rows.length,1);
 assert.equal(post({...body,data:{...data,goal:'changed'}}).error,'request_conflict');
 assert.equal(post({...body,data:{...data,requestId:'4e2abcde-0000-4000-8000-123456789abc'}}).error,'duplicate');
 assert.equal(rows.length,1);
+// 同一支手機換一期（同意版本不同）可以再報；同一期內仍然擋重複。
+const next={...body,version:'2027-03-06-ai-ip-v3',term:{...term,name:'AI IP 兩日班｜下一期',amount:5200},data:{...data,requestId:'6e2abcde-0000-4000-8000-123456789abc'}};
+const second=post(next);assert.equal(second.saved,true);assert.equal(rows.length,2);assert.equal(rows[1][8],'AI IP 兩日班｜下一期');assert.equal(rows[1][9],5200);assert.equal(rows[1][13],'2027-03-06-ai-ip-v3');
+assert.equal(post({...next,data:{...next.data,requestId:'7e2abcde-0000-4000-8000-123456789abc'}}).error,'duplicate');assert.equal(rows.length,2);
 cache.set('registration:'+body.rateKey,'10');assert.equal(post({...body,data:{...data,phone:'0987654321',requestId:'5e2abcde-0000-4000-8000-123456789abc'}}).error,'rate_limited');
-const publicRead=JSON.parse(sandbox.doGet().value);assert.equal('rows' in publicRead,false);assert.equal('secret' in publicRead,false);
-console.log('PASS receiver with mocked Sheets only: auth, consent, formula injection, saved-before-payment, idempotent retries, changed payload conflict, duplicate phone, rate limit, no public record listing');
+const publicRead=JSON.parse(sandbox.doGet().value);assert.equal('rows' in publicRead,false);assert.equal('secret' in publicRead,false);assert.equal(publicRead.accepts,'term-from-site');
+console.log('PASS receiver with mocked Sheets only: auth, consent, formula injection, saved-before-payment, idempotent retries, changed payload conflict, term supplied by site (validated, closing time, name/amount/version written), duplicate phone scoped to one term, rate limit, no public record listing');

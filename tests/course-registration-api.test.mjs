@@ -5,9 +5,9 @@ import ts from 'typescript';
 import * as crypto from 'node:crypto';
 const compile=path=>ts.transpile(readFileSync(path,'utf8'),{module:ts.ModuleKind.CommonJS});
 const lib={};vm.runInNewContext(compile('src/lib/course-registration.ts'),{exports:lib,Date,URL});
-let upstream={ok:true,saved:true,id:'IP-ABCDEF123456'},calls=0;
+let upstream={ok:true,saved:true,id:'IP-ABCDEF123456'},calls=0,sent=null;
 const route={},env={NODE_ENV:'production'};
-vm.runInNewContext(compile('src/app/api/course-registration/route.ts'),{exports:route,require:n=>n==='node:crypto'?crypto:lib,process:{env},Response,Request,URL,Date,AbortSignal,fetch:async()=>{calls++;return Response.json(upstream)}});
+vm.runInNewContext(compile('src/app/api/course-registration/route.ts'),{exports:route,require:n=>n==='node:crypto'?crypto:lib,process:{env},Response,Request,URL,Date,AbortSignal,fetch:async(_url,init)=>{calls++;sent=JSON.parse(init.body);return Response.json(upstream)}});
 const payload={version:lib.registrationVersion,requestId:'3e2abcde-0000-4000-8000-123456789abc',name:'測試使用者',phone:'0912345678',email:'test@example.com',goal:'測試帳號',consent:true,website:''};
 const request=(body=payload,origin='https://course.chaozhibai.ai')=>new Request('https://course.chaozhibai.ai/api/course-registration',{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify(body)});
 assert.equal((await route.POST(request(payload,'https://other.invalid'))).status,403);
@@ -15,7 +15,9 @@ assert.equal((await route.POST(request({...payload,consent:false}))).status,400)
 assert.equal((await route.POST(request())).status,503);assert.equal(calls,0);
 env.COURSE_REGISTRATION_WEBAPP_URL='https://script.google.com/macros/s/unit-test/exec';env.COURSE_REGISTRATION_SECRET='unit-test-secret';
 let r=await route.POST(request());assert.equal(r.status,200);let result=await r.json();assert.equal(result.saved,true);assert.equal(result.paymentUrl,lib.paymentUrl);
+// 期別（名稱、金額、截止時間、同意版本）要跟著送到試算表收件程式
+assert.equal(sent.version,lib.registrationVersion);assert.equal(JSON.stringify(sent.term),JSON.stringify(lib.registrationTerm));assert.equal(sent.term.closesAt,lib.registrationClosesAt);
 upstream={ok:false,error:'storage_unavailable'};r=await route.POST(request());assert.equal(r.status,503);assert.equal('paymentUrl' in await r.json(),false);
 upstream={ok:false,error:'duplicate'};assert.equal((await route.POST(request())).status,409);
 assert.equal((await route.POST(request({...payload,website:'spam'}))).status,400);
-console.log('PASS API with mocked upstream only: origin, consent, fail closed without configuration, payment link only after verified save, upstream failure, duplicate protection');
+console.log('PASS API with mocked upstream only: origin, consent, fail closed without configuration, payment link only after verified save, term forwarded to receiver, upstream failure, duplicate protection');

@@ -1,7 +1,8 @@
 // Independent course-site registration receiver. No dependency on the old Sites app.
 // Configure Script Properties with initializeRegistration, then deploy as a web app.
-const COURSE_REG_VERSION = '2026-11-01-ai-ip-v1';
-const COURSE_REG_CLOSES = '2026-12-11T23:59:59+08:00';
+// 2026-12-17 起：期別（課程名稱、金額、付款截止時間、同意版本）由課程站伺服器帶進來，
+// 換期只改課程站的 src/lib/course-registration.ts，這個檔不用再改、也不用重新部署。
+const COURSE_REG_VERSION_FORMAT = /^\d{4}-\d{2}-\d{2}-ai-ip-v\d+$/;
 const COURSE_REG_HEADERS = ['登記編號','送出識別碼','內容核對碼','登記時間（台北）','姓名','手機','Email','想做的 AI IP 帳號','課程','金額','付款狀態（主辦核對）','藍新交易編號（主辦填）','付款日期（主辦填）','同意版本'];
 
 function initializeRegistration() {
@@ -22,7 +23,7 @@ function initializeRegistration() {
 }
 
 function doGet() {
-  return outputRegistration_({ok: true, service: 'course-registration', version: COURSE_REG_VERSION});
+  return outputRegistration_({ok: true, service: 'course-registration', accepts: 'term-from-site'});
 }
 
 function doPost(e) {
@@ -37,7 +38,17 @@ function doPost(e) {
   if (!secret || !body || body.secret !== secret) return outputRegistration_({ok: false, error: 'unauthorized'});
   if (body.kind === 'payment-notify') return recordPayment_(body, props);
   if (body.kind === 'story-request') return recordStoryRequest_(body, props);
-  if (body.kind !== 'course-registration' || body.version !== COURSE_REG_VERSION) return outputRegistration_({ok: false, error: 'invalid_request'});
+  if (body.kind !== 'course-registration') return outputRegistration_({ok: false, error: 'invalid_request'});
+  // 期別資訊只接受課程站伺服器帶來的（上面已核對密鑰），格式不對就不收。
+  const version = body.version;
+  if (typeof version !== 'string' || !COURSE_REG_VERSION_FORMAT.test(version)) return outputRegistration_({ok: false, error: 'invalid_request'});
+  const term = body.term;
+  if (!term || typeof term !== 'object') return outputRegistration_({ok: false, error: 'invalid_request'});
+  const termName = typeof term.name === 'string' ? term.name.trim() : '';
+  if (!termName || termName.length > 60 || /[\u0000-\u001f]/.test(termName)) return outputRegistration_({ok: false, error: 'invalid_request'});
+  if (typeof term.amount !== 'number' || !Number.isInteger(term.amount) || term.amount < 1 || term.amount > 200000) return outputRegistration_({ok: false, error: 'invalid_request'});
+  const closesAt = typeof term.closesAt === 'string' ? Date.parse(term.closesAt) : NaN;
+  if (!isFinite(closesAt)) return outputRegistration_({ok: false, error: 'invalid_request'});
   const d = body.data;
   if (!d || typeof d !== 'object' || d.consent !== true || d.website) return outputRegistration_({ok: false, error: 'invalid_request'});
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(d.requestId || '')) return outputRegistration_({ok: false, error: 'invalid_request'});
@@ -48,7 +59,7 @@ function doPost(e) {
   if (!/^09\d{8}$/.test(d.phone) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) return outputRegistration_({ok: false, error: 'invalid_request'});
   const sheetId = props.getProperty('REGISTRATION_SHEET_ID');
   if (!sheetId) return outputRegistration_({ok: false, error: 'not_configured'});
-  const digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, JSON.stringify([d.name,d.phone,d.email,d.goal,COURSE_REG_VERSION])).map(b => ('0'+((b+256)%256).toString(16)).slice(-2)).join('');
+  const digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, JSON.stringify([d.name,d.phone,d.email,d.goal,version])).map(b => ('0'+((b+256)%256).toString(16)).slice(-2)).join('');
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) return outputRegistration_({ok: false, error: 'busy'});
   try {
@@ -57,8 +68,9 @@ function doPost(e) {
     const records = sheet.getLastRow() > 1 ? sheet.getRange(2,1,sheet.getLastRow()-1,COURSE_REG_HEADERS.length).getValues() : [];
     const previous = records.find(row => row[1] === d.requestId);
     if (previous) return previous[2] === digest ? outputRegistration_({ok: true, saved: true, id: previous[0]}) : outputRegistration_({ok: false, error: 'request_conflict'});
-    if (Date.now() > Date.parse(COURSE_REG_CLOSES)) return outputRegistration_({ok: false, error: 'closed'});
-    if (records.some(row => String(row[5]) === d.phone && !['已取消','已作廢'].includes(String(row[10])))) return outputRegistration_({ok: false, error: 'duplicate'});
+    if (Date.now() > closesAt) return outputRegistration_({ok: false, error: 'closed'});
+    // 重複手機只在同一期裡比（第 14 欄「同意版本」相同才算）：上一期填過表的人，這一期可以再報。
+    if (records.some(row => String(row[13]) === version && String(row[5]) === d.phone && !['已取消','已作廢'].includes(String(row[10])))) return outputRegistration_({ok: false, error: 'duplicate'});
     const cache = CacheService.getScriptCache();
     const rateKey = typeof body.rateKey === 'string' && /^[a-f0-9]{64}$/.test(body.rateKey) ? 'registration:'+body.rateKey : '';
     if (!rateKey) return outputRegistration_({ok: false, error: 'invalid_request'});
@@ -67,7 +79,7 @@ function doPost(e) {
     cache.put(rateKey,String(count+1),600);
     const id = 'IP-'+Utilities.getUuid().replace(/-/g,'').slice(0,12).toUpperCase();
     const safe = value => /^[=+\-@\t\r\n]/.test(value) ? "'"+value : value;
-    sheet.appendRow([id,d.requestId,digest,Utilities.formatDate(new Date(),'Asia/Taipei','yyyy-MM-dd HH:mm:ss'),safe(d.name),d.phone,safe(d.email),safe(d.goal),'AI IP 兩日班｜2026/12/12–13',4900,'待付款／待核對','','',COURSE_REG_VERSION]);
+    sheet.appendRow([id,d.requestId,digest,Utilities.formatDate(new Date(),'Asia/Taipei','yyyy-MM-dd HH:mm:ss'),safe(d.name),d.phone,safe(d.email),safe(d.goal),safe(termName),term.amount,'待付款／待核對','','',version]);
     SpreadsheetApp.flush();
     return outputRegistration_({ok: true, saved: true, id: id});
   } catch (_) {

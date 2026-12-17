@@ -9,8 +9,11 @@ const now=Date.parse('2026-11-01T12:00:00+08:00');
 assert.equal(exports.parseRegistration(valid,now).phone,'0912345678');
 assert.equal(exports.parseRegistration(valid,now).email,'test@example.com');
 for(const change of [{consent:false},{phone:'12345'},{email:'test@'},{website:'https://spam.invalid'},{requestId:'<script>'},{goal:'a'.repeat(1001)},{name:'=bad\u0000'}])assert.throws(()=>exports.parseRegistration({...valid,...change},now));
-assert.throws(()=>exports.parseRegistration(valid,Date.parse('2026-12-12T00:00:00+08:00')));
+assert.throws(()=>exports.parseRegistration(valid,Date.parse(exports.registrationClosesAt)+1000));
 const route=readFileSync('src/app/api/course-registration/route.ts','utf8');
 assert.ok(!route.includes('chatgpt.site'));
-assert.ok(!readFileSync('src/components/CourseRegistration.tsx','utf8').includes('localStorage'));
-console.log('PASS validation: consent, phone/email, length, abuse trap, request ID, deadline, no Sites dependency or local PII persistence');
+// 瀏覽器只記登記編號（讓人回頭找得到付款連結），不存姓名、手機、Email。
+const form=readFileSync('src/components/CourseRegistration.tsx','utf8');
+assert.deepEqual(form.match(/localStorage\.setItem\([^;]*;/g),['localStorage.setItem(STORE_KEY, JSON.stringify({ id: result.id }));']);
+assert.ok(!form.includes('6ccU9q'),'payment link is compared with the shared constant, not a hard-coded old link');
+console.log('PASS validation: consent, phone/email, length, abuse trap, request ID, deadline, no Sites dependency or local PII persistence, no hard-coded payment link');
