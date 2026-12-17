@@ -11,7 +11,8 @@ export const registrationTerm = { name: "AI IP 兩日班｜2027/1/23–24", amou
 // 只有「這一期、金額相同、報名表上還在待付款」的那一筆才會寄。{{name}} 換成報名表填的姓名，{{amount}} 換成實際付款金額。
 // community 是課程 LINE 社群的加入連結和參加密碼：這個倉庫是公開的，兩個值不寫在這裡，
 // 由 src/lib/course-community.ts 在伺服器上解開後帶進來；解不開時帶 null，信裡改寫「另外傳給你」。
-// 內文上限 6000 字（Code.gs 會擋）。Higgsfield 的價格會變動，換期時到官網重看一次。
+// 內文上限 6000 字（Code.gs 會擋）。Higgsfield 的價格會變動，換期時重看官網的價格表 https://higgsfield.ai/pricing.md
+// （2026-12-17 版：Plus 月繳第一個月 US$47、之後每月 US$59，未稅；台灣結帳會再加稅）。
 export function paidMail(community: { url: string; password: string } | null) {
   return {
     fromName: "超直白行銷",
@@ -61,10 +62,11 @@ export function paidMail(community: { url: string; password: string } | null) {
       "太早買，上課前會被多扣一個月",
       "方案選 Plus，選 Monthly 月繳",
       "不要選 Annual 年繳",
-      "價格以結帳畫面為準，大約 US$49 到 59，約 NT$1,600 到 1,900",
+      "第一個月官網價 US$47，加稅後結帳大約 US$49，約 NT$1,600",
+      "第二個月起是每月 US$59，價格以結帳畫面為準",
       "訂閱好之後，上方點「影像」，模型選 GPT Image 2.6 Sunburst，隨便生一張圖",
       "生得出來就代表可以用",
-      "課程結束後不想繼續用，記得到帳號設定取消訂閱",
+      "訂閱會自動續扣，課程結束後不想繼續用，記得到帳號設定取消訂閱",
       "這是我們的推薦連結，你透過它訂閱，我們會拿到推薦獎金，你付的價錢一樣",
       "",
       "二、電腦裝好剪映",
