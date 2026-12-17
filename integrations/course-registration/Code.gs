@@ -23,7 +23,7 @@ function initializeRegistration() {
 }
 
 function doGet() {
-  return outputRegistration_({ok: true, service: 'course-registration', accepts: 'term-from-site'});
+  return outputRegistration_({ok: true, service: 'course-registration', accepts: 'term-from-site', mail: 'on-paid'});
 }
 
 function doPost(e) {
@@ -94,31 +94,122 @@ function outputRegistration_(value) {
 
 
 // 藍新 Notify URL 轉來的付款紀錄（由課程站 /api/newebpay-notify 驗證簽章後轉送）。只記對帳欄位，不含卡號。
-const PAYMENT_HEADERS = ['收到時間（台北）','事件','狀態','金額','付款方式','藍新交易編號','藍新訂單編號','付款人','電話','Email','留言給商店','對帳備註（主辦填）'];
+// 2026-12-17 起：付款成功時，到「報名名單」找同一期、金額相同、還在待付款的那一筆（先比手機，對不到再比 Email），
+// 找到就標成已付款，並寄一封確認信到報名表填的 Email。期別和信的內容由課程站帶進來（body.term、body.mail），換期不用改這裡。
+const PAYMENT_HEADERS = ['收到時間（台北）','事件','狀態','金額','付款方式','藍新交易編號','藍新訂單編號','付款人','電話','Email','留言給商店','對帳備註（主辦填）','確認信'];
 function recordPayment_(body, props) {
   const sheetId = props.getProperty('REGISTRATION_SHEET_ID');
   if (!sheetId) return outputRegistration_({ok: false, error: 'not_configured'});
   const d = body.data || {};
-  const book = SpreadsheetApp.openById(sheetId);
-  let sheet = book.getSheetByName('付款紀錄');
-  if (!sheet) {
-    sheet = book.insertSheet('付款紀錄');
-    sheet.appendRow(PAYMENT_HEADERS); sheet.setFrozenRows(1);
-    sheet.getRange(1,1,1,PAYMENT_HEADERS.length).setFontWeight('bold').setBackground('#e3ece6');
-  }
+  const lock = LockService.getScriptLock();
+  const locked = lock.tryLock(10000);
+  try {
+    const book = SpreadsheetApp.openById(sheetId);
+    let sheet = book.getSheetByName('付款紀錄');
+    if (!sheet) {
+      sheet = book.insertSheet('付款紀錄');
+      sheet.appendRow(PAYMENT_HEADERS); sheet.setFrozenRows(1);
+      sheet.getRange(1,1,1,PAYMENT_HEADERS.length).setFontWeight('bold').setBackground('#e3ece6');
+    } else if (sheet.getLastColumn() < PAYMENT_HEADERS.length) {
+      sheet.getRange(1,PAYMENT_HEADERS.length).setValue(PAYMENT_HEADERS[PAYMENT_HEADERS.length-1]).setFontWeight('bold').setBackground('#e3ece6');
+    }
+    // 交易編號到 Email 這幾欄固定用純文字，免得長數字被四捨五入、手機開頭的 0 不見。
+    sheet.getRange('F:J').setNumberFormat('@');
+    const eventName = body.event === 'paid' ? '付款成功' : body.event === 'code_issued' ? '取號完成' : '失敗';
+    const tradeNo = String(d.TradeNo || '');
+    if (tradeNo) {
+      const rows = sheet.getLastRow() > 1 ? sheet.getRange(2,2,sheet.getLastRow()-1,5).getValues() : [];
+      if (rows.some(r => String(r[4]) === tradeNo && String(r[0]) === eventName)) return outputRegistration_({ok: true, duplicate: true});
+    }
+    let confirm = {matched: false, mailed: false, note: ''};
+    if (body.event === 'paid') {
+      // 對帳或寄信出錯都不能擋住付款紀錄：下面那一列一定要寫進去。
+      try { confirm = locked ? confirmPaidRegistration_(book, d, body) : {matched: false, mailed: false, note: '系統忙線，沒有自動對帳'}; }
+      catch (_) { confirm = {matched: false, mailed: false, note: '自動對帳出錯'}; }
+    }
+    const safe = v => { const t = String(v == null ? '' : v); return /^[=+\-@\t\r\n]/.test(t) ? "'"+t : t; };
+    sheet.appendRow([
+      Utilities.formatDate(new Date(),'Asia/Taipei','yyyy-MM-dd HH:mm:ss'), eventName, safe(body.status), safe(d.Amt), safe(d.PaymentType),
+      safe(tradeNo), safe(d.MerchantOrderNo), safe(d.PayerName || d.Name), safe(d.PayerTel || d.PayerPhone || d.Phone), safe(d.PayerEmail || d.Email), safe(d.ConsigneeRemark), '',
+      confirm.mailed ? '已寄' : confirm.note
+    ]);
+    SpreadsheetApp.flush();
+    return outputRegistration_({ok: true, saved: true, matched: confirm.matched, mailed: confirm.mailed, note: confirm.note});
+  } finally { if (locked) lock.releaseLock(); }
+}
+
+// 找出這筆付款是哪一位報名的。只認課程站帶來的這一期（同意版本相同）、金額相同、狀態還是「待付款」的列，
+// 所以別的課程的付款、同一個人重複付款，都不會誤標、也不會多寄信。對不到就什麼都不改，交給主辦人工核對。
+function confirmPaidRegistration_(book, d, body) {
+  const none = note => ({matched: false, mailed: false, note: note});
+  const term = body.term;
+  if (!term || typeof term !== 'object' || typeof term.version !== 'string' || !COURSE_REG_VERSION_FORMAT.test(term.version)) return none('');
+  const amount = Number(d.Amt);
+  if (!isFinite(amount) || amount < 1 || amount !== Number(term.amount)) return none('金額跟這一期不一樣，沒有自動對帳');
+  const sheet = book.getSheetByName('報名名單');
+  const count = sheet ? sheet.getLastRow() - 1 : 0;
+  if (count < 1) return none('報名名單對不到');
+  const records = sheet.getRange(2,1,count,COURSE_REG_HEADERS.length).getValues();
+  const waiting = row => String(row[13]) === term.version && Number(row[9]) === amount && String(row[10]).indexOf('待付款') === 0;
+  const phone = normalizePhone_(d.PayerTel || d.PayerPhone || d.Phone);
+  const email = normalizeEmail_(d.PayerEmail || d.Email);
+  let index = -1;
+  if (phone) for (let i = records.length - 1; i >= 0 && index < 0; i--) if (waiting(records[i]) && normalizePhone_(records[i][5]) === phone) index = i;
+  if (index < 0 && email) for (let i = records.length - 1; i >= 0 && index < 0; i--) if (waiting(records[i]) && normalizeEmail_(records[i][6]) === email) index = i;
+  if (index < 0) return none('報名名單對不到');
+  const row = records[index];
   const tradeNo = String(d.TradeNo || '');
-  if (tradeNo) {
-    const rows = sheet.getLastRow() > 1 ? sheet.getRange(2,2,sheet.getLastRow()-1,5).getValues() : [];
-    if (rows.some(r => String(r[4]) === tradeNo && String(r[0]) === String(body.event || ''))) return outputRegistration_({ok: true, duplicate: true});
-  }
-  const safe = v => { const t = String(v == null ? '' : v); return /^[=+\-@\t\r\n]/.test(t) ? "'"+t : t; };
-  const eventName = body.event === 'paid' ? '付款成功' : body.event === 'code_issued' ? '取號完成' : '失敗';
-  sheet.appendRow([
-    Utilities.formatDate(new Date(),'Asia/Taipei','yyyy-MM-dd HH:mm:ss'), eventName, safe(body.status), safe(d.Amt), safe(d.PaymentType),
-    safe(tradeNo), safe(d.MerchantOrderNo), safe(d.PayerName || d.Name), safe(d.PayerTel || d.PayerPhone || d.Phone), safe(d.PayerEmail || d.Email), safe(d.ConsigneeRemark), ''
-  ]);
+  const cells = sheet.getRange(index + 2, 11, 1, 3);
+  cells.setNumberFormat('@');
+  cells.setValues([['已付款', tradeNo, Utilities.formatDate(new Date(),'Asia/Taipei','yyyy-MM-dd')]]);
   SpreadsheetApp.flush();
-  return outputRegistration_({ok: true, saved: true});
+  const text = v => String(v == null ? '' : v).replace(/^'/, '');
+  const failure = sendPaidMail_(body.mail, text(row[6]).trim(), {
+    name: text(row[4]).replace(/[\u0000-\u001f]+/g, ' ').trim().slice(0, 60),
+    amount: String(Math.round(amount)).replace(/\B(?=(\d{3})+(?!\d))/g, ','),
+    course: text(row[8]).replace(/[\u0000-\u001f]+/g, ' ').trim(),
+    tradeNo: tradeNo
+  });
+  return {matched: true, mailed: !failure, note: failure};
+}
+
+function normalizePhone_(value) {
+  let t = String(value == null ? '' : value).replace(/\D/g, '');
+  if (t.length === 12 && t.indexOf('886') === 0) t = '0' + t.slice(3);
+  if (t.length === 9 && t.charAt(0) === '9') t = '0' + t;
+  return /^09\d{8}$/.test(t) ? t : '';
+}
+
+function normalizeEmail_(value) {
+  return String(value == null ? '' : value).replace(/^'/, '').trim().toLowerCase();
+}
+
+// 寄確認信。收件人只會是報名名單上那一列的 Email，不接受外面指定的收件人。寄成功回傳空字串，否則回傳原因。
+// 信從擁有這個專案的 Google 帳號寄出，學員直接回信就會回到那個信箱。
+function sendPaidMail_(mail, to, vars) {
+  if (!mail || typeof mail !== 'object') return '課程站沒有帶信件內容';
+  const subject = typeof mail.subject === 'string' ? mail.subject.trim() : '';
+  const content = typeof mail.body === 'string' ? mail.body : '';
+  if (!subject || subject.length > 120 || /[\u0000-\u001f]/.test(subject) || !content.trim() || content.length > 6000) return '信件內容格式不對';
+  if (!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(to)) return '報名表的 Email 格式不對';
+  const fill = s => s.replace(/\{\{(name|amount|course|tradeNo)\}\}/g, (_, key) => String(vars[key] == null ? '' : vars[key]));
+  const options = {};
+  if (typeof mail.fromName === 'string' && mail.fromName.trim() && mail.fromName.length <= 40 && !/[\u0000-\u001f<>"]/.test(mail.fromName)) options.name = mail.fromName.trim();
+  if (typeof mail.replyTo === 'string' && /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(mail.replyTo)) options.replyTo = mail.replyTo;
+  try {
+    if (MailApp.getRemainingDailyQuota() < 1) return '今天的寄信額度用完了';
+    MailApp.sendEmail(to, fill(subject), fill(content), options);
+    return '';
+  } catch (_) {
+    // 不把學員資料寫進記錄。
+    return '寄信失敗';
+  }
+}
+
+// 部署前在編輯器執行一次：Google 會跳出「以你的身分傳送電子郵件」的授權，按允許。
+// 執行記錄看到「還可以寄幾封」就代表寄信權限好了。沒先授權就部署，整支程式（包含報名表）都會停擺。
+function authorizeMail() {
+  console.log('寄信權限正常，今天還可以寄 ' + MailApp.getRemainingDailyQuota() + ' 封。');
 }
 
 

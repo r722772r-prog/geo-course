@@ -4,6 +4,44 @@ export const registrationVersion = "2027-01-23-ai-ip-v2";
 export const paymentUrl = "https://core.newebpay.com/EPG/chaozhibai/VGKVTF";
 export const registrationClosesAt = "2027-01-22T23:59:59+08:00";
 export const registrationTerm = { name: "AI IP 兩日班｜2027/1/23–24", amount: 4900, closesAt: registrationClosesAt };
+// 付款成功後自動寄給學員的確認信，換期時跟上面的日期一起改。
+// 由試算表收件程式（Code.gs）用擁有報名試算表的那個 Google 信箱寄出，學員直接回信就會回到那個信箱。
+// 只有「這一期、金額相同、報名表上還在待付款」的那一筆才會寄。{{name}} 換成報名表填的姓名，{{amount}} 換成實際付款金額。
+export const paidMail = {
+  fromName: "超直白行銷",
+  subject: "AI IP 兩日班｜報名成功，1/23、1/24 上課資訊",
+  body: [
+    "{{name}} 你好",
+    "",
+    "收到你的學費 NT${{amount}} 了",
+    "AI IP 兩日班報名成功",
+    "",
+    "上課時間",
+    "2027/1/23（六）、1/24（日）",
+    "每天 09:00 到 17:00，中午有午休",
+    "08:50 可以先進會議室",
+    "Google Meet 線上直播，請用電腦上課",
+    "",
+    "線上回顧",
+    "2027/1/27（三）20:00 到 21:30",
+    "",
+    "全程錄影，課後可以重看 30 天",
+    "",
+    "接下來",
+    "開課前一週左右會再寄信給你",
+    "告訴你 LINE 群怎麼加、要先準備哪些工具",
+    "上課連結也會在開課前寄到這個信箱",
+    "工具要另外自己買，預估大約 NT$1,500",
+    "",
+    "退費和轉讓的規則",
+    "https://course.chaozhibai.ai/refund",
+    "",
+    "有問題直接回這封信",
+    "或加官方 LINE @740meybx",
+    "",
+    "超直白行銷",
+  ].join("\n"),
+};
 // 保險：付款連結還是佔位字樣時，正式站的建置直接失敗（Vercel 會留著上一版），免得把打不開的付款連結推上線。
 if (paymentUrl.includes("TODO") && typeof process !== "undefined" && process.env.VERCEL_ENV === "production") throw new Error("paymentUrl 還是佔位字樣：先換成藍新新連結再上線。");
 

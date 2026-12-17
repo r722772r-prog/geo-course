@@ -93,3 +93,32 @@ Apps Script：Code.gs 新增 `recordPayment_`，需「部署 → 管理部署 �
 3. `src/components/CourseRegistration.tsx`：`STORE_KEY` 和報名區開頭那兩行日期文字（金額會自己跟著 `registrationTerm.amount`）。
 4. 寫死日期的頁面文字：`src/app/page.tsx`（首頁標籤、上課時間、費用說明、課程結構化資料的日期）、`src/app/refund/page.tsx`、`src/app/terms/page.tsx`、`src/app/llms.txt/route.ts`、`src/data/site.ts`、`src/components/GuideShell.tsx`、`src/components/CourseFit.tsx`。
 5. `src/content/guides/*.mdx` 裡寫到上課日期、時間、費用、回顧日、LINE 群期限的句子（全站搜尋上一期的日期最快）。
+
+## 2026-12-17 付款成功後自動對帳、寄確認信
+
+### 做什麼
+藍新付款成功 → 課程站 `/api/newebpay-notify` 驗章後轉送 Code.gs（多帶 `term`：這一期的同意版本、名稱、金額；`mail`：確認信的寄件名稱、主旨、內文）→ Code.gs 到「報名名單」找**同一期、金額相同、狀態還是「待付款」**的那一列（先比手機，對不到再比 Email）→ 找到就把那一列標成「已付款」、填藍新交易編號與付款日期，並用 `MailApp` 寄確認信到**報名表填的 Email**。
+
+- 信從擁有這個 Apps Script 專案的 Google 帳號寄出（就是擁有報名試算表的那個信箱），學員直接回信會回到那裡。
+- 信的內容在課程站 `src/lib/course-registration.ts` 的 `paidMail`。改信只要改課程站、推上線，**Google 不用重新部署**。`{{name}}`、`{{amount}}`、`{{course}}`、`{{tradeNo}}` 會被換掉。
+- 對不到（別的課程走同一個通知網址、付款時填了不同的手機和 Email、同一個人重複付款）：付款紀錄照記，報名名單不動、不寄信。
+- 「付款紀錄」分頁多一欄「確認信」：`已寄`、`報名名單對不到`、`寄信失敗`、`今天的寄信額度用完了`……。
+- LINE 付款通知最後一行會寫結果：已自動寄出／對到了但信沒寄出／對不到要人工處理。LINE 最多等試算表 9 秒，等不到就先發。
+- 取號完成、交易失敗不寄信。藍新重送同一筆通知不會重複記、重複寄（順手修掉原本比對事件名稱永遠對不上的問題）。
+- 「付款紀錄」的交易編號到 Email 那幾欄改成純文字，免得長數字被四捨五入、手機開頭的 0 不見。
+
+### 部署（Google 這邊）
+寄信多了一個權限（以帳號身分傳送電子郵件）。**先授權、再部署**，順序反了整支程式（含報名表）會停擺：
+1. Code.gs 整個換成本資料夾的版本，存檔。
+2. 編輯器上方函式選單選 `authorizeMail` → 執行 → 照畫面授權（未驗證的警告：進階 → 前往 → 允許）。執行記錄出現「寄信權限正常，今天還可以寄 N 封」。
+3. 「部署 → 管理部署作業 → 編輯 → 新版本 → 部署」。不要新增部署作業。
+4. 打開網頁應用程式網址，那一行字要同時有 `"accepts":"term-from-site"` 和 `"mail":"on-paid"`。看到授權或錯誤畫面就回到第 2 步。
+
+Gmail 一般帳號用 `MailApp` 一天可寄 100 封，夠用。
+
+### 測試
+`node tests/payment-confirmation-receiver.test.mjs`（假的試算表與 MailApp）、`node tests/newebpay-notify-route.test.mjs`（假的 fetch）。
+真的流程只能用一筆真的付款驗：上線後用自己的手機和 Email 填報名表、刷 4,900，看信有沒有到、LINE 通知最後一行、報名名單那一列，再到藍新後台退款。
+
+### 下次換期
+`src/lib/course-registration.ts` 的 `paidMail`（主旨和內文裡的日期、時間、金額說明）跟著期別一起改。
