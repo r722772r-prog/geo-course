@@ -1,7 +1,7 @@
 // 換期只改這一段：同意版本、藍新付款連結、付款截止時間、期別名稱與金額。
 // 期別資訊由 /api/course-registration 帶給試算表收件程式（integrations/course-registration/Code.gs），Google 那邊不用跟著改。
 export const registrationVersion = "2027-01-23-ai-ip-v2";
-export const paymentUrl = "https://core.newebpay.com/EPG/chaozhibai/TODO_NEW_LINK";
+export const paymentUrl = "https://core.newebpay.com/EPG/chaozhibai/VGKVTF";
 export const registrationClosesAt = "2027-01-22T23:59:59+08:00";
 export const registrationTerm = { name: "AI IP 兩日班｜2027/1/23–24", amount: 4900, closesAt: registrationClosesAt };
 // 保險：付款連結還是佔位字樣時，正式站的建置直接失敗（Vercel 會留著上一版），免得把打不開的付款連結推上線。
