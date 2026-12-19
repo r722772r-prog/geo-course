@@ -24,10 +24,10 @@ const flipped = sealed.slice(0, -2) + (sealed.endsWith('A') ? 'B' : 'A') + seale
 assert.equal(open('token-A', flipped), null); assert.equal(open('token-A', 'v2.' + sealed.slice(3)), null);
 for (const bad of ['', 'v1', 'v1.', 'v1.AAAA', 'hello']) assert.equal(open('token-A', bad), null);
 
-// 3) 解開的內容不是 LINE 連結、或密碼有空白換行：不收
+// 3) 解開的內容不是 LINE 連結、或密碼有空白換行：不收。社群沒設密碼（空字串）是可以的
 assert.equal(open('token-A', sealCourseCommunity('https://example.com/ti/g2/x', 'pw1234', 'token-A')), null);
 assert.equal(open('token-A', sealCourseCommunity(info.url, 'pw 12\n34', 'token-A')), null);
-assert.equal(open('token-A', sealCourseCommunity(info.url, '', 'token-A')), null);
+same(open('token-A', sealCourseCommunity(info.url, '', 'token-A')), {url: info.url, password: ''});
 
 // 4) 沒帶權杖時讀環境變數 LINE_CHANNEL_ACCESS_TOKEN；倉庫裡那一串用假的權杖解不開
 assert.equal(open(), null); env.LINE_CHANNEL_ACCESS_TOKEN = 'token-A';

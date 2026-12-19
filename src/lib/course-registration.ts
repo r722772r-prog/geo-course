@@ -9,7 +9,7 @@ export const registrationTerm = { name: "AI IP 兩日班｜2027/1/23–24", amou
 // 由試算表收件程式（Code.gs）寄出。寄件人是在 Google 那邊按授權、部署那支程式的 Google 帳號，不一定是課程信箱；
 // replyTo 是學員按「回覆」時會回到的信箱，跟課程站頁尾的聯絡信箱同一個。
 // 只有「這一期、金額相同、報名表上還在待付款」的那一筆才會寄。{{name}} 換成報名表填的姓名，{{amount}} 換成實際付款金額。
-// community 是課程 LINE 社群的加入連結和參加密碼：這個倉庫是公開的，兩個值不寫在這裡，
+// community 是課程 LINE 社群的加入連結和參加密碼（社群沒設密碼時 password 是空字串，信裡就不寫那一行）：這個倉庫是公開的，兩個值不寫在這裡，
 // 由 src/lib/course-community.ts 在伺服器上解開後帶進來；解不開時帶 null，信裡改寫「另外傳給你」。
 // 內文上限 6000 字（Code.gs 會擋）。Higgsfield 的價格會變動，換期時重看官網的價格表 https://higgsfield.ai/pricing.md
 // （2026-12-17 版：Plus 月繳第一個月 US$47、之後每月 US$59，未稅；台灣結帳會再加稅）。
@@ -27,13 +27,13 @@ export function paidMail(community: { url: string; password: string } | null) {
       ...(community ? [
         "第一件事，現在先加入課程的 LINE 社群",
         community.url,
-        `參加密碼 ${community.password}`,
+        ...(community.password ? [`參加密碼 ${community.password}`] : []),
         "暱稱請用報名的名字，助教才對得到人",
         "上課連結、講義、公告都會貼在這裡",
         "人在海外加不進去的話，回這封信跟我們說",
       ] : [
         "課程的 LINE 社群",
-        "加入連結和參加密碼，我們會另外傳給你",
+        "加入連結，我們會另外傳給你",
         "上課連結、講義、公告都會貼在社群裡",
         "兩天內沒收到，回這封信跟我們說",
       ]),

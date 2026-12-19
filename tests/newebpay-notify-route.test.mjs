@@ -22,6 +22,9 @@ for (const mail of [reg.paidMail(community), reg.paidMail(null)]) {
 const lines = reg.paidMail(community).body.split('\n');
 assert.ok(lines.indexOf(community.url) > 0 && lines.indexOf(community.url) <= 6, '社群連結要在信的開頭');
 assert.ok(lines.indexOf(community.url) < lines.indexOf('上課時間') && lines.includes('參加密碼 pw1234'));
+// 社群沒設密碼：連結照樣在最前面，信裡不出現「參加密碼」那一行
+const open = reg.paidMail({url: community.url, password: ''}).body.split('\n');
+assert.ok(open.indexOf(community.url) > 0 && open.indexOf(community.url) <= 6 && !open.some(line => line.startsWith('參加密碼')) && open.length === lines.length - 1);
 // 帶不到的時候不能留下半截連結，要寫會另外傳
 assert.ok(!reg.paidMail(null).body.includes('line.me/ti') && !reg.paidMail(null).body.includes('參加密碼 ') && reg.paidMail(null).body.includes('我們會另外傳給你'));
 // 這個倉庫是公開的：信的範本檔裡不能出現社群連結的明文
