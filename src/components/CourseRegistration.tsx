@@ -80,7 +80,7 @@ export default function CourseRegistration() {
         </div>
         <div className="registration-trap" aria-hidden="true"><label>網站<input name="website" tabIndex={-1} autoComplete="off"/></label></div>
         <p className="registration-plan">付款方案：<strong>全額 {FEE}</strong>，由藍新金流處理。此表不收卡號或銀行帳號。</p>
-        <label className="registration-consent"><input type="checkbox" name="consent" required/><span>我已閱讀<a href="/privacy" target="_blank" rel="noopener noreferrer">隱私權政策</a>、<a href="/terms" target="_blank" rel="noopener noreferrer">服務條款</a>與<a href="/refund" target="_blank" rel="noopener noreferrer">退費說明</a>，同意主辦為報名、付款核對及課程通知處理本表資料。我了解填表不代表已付款或名額確認，課程不保證接案、訂單或收入。</span></label>
+        <label className="registration-consent"><input type="checkbox" name="consent" required/><span>我已閱讀<a href="/privacy" target="_blank" rel="noopener noreferrer">隱私權政策</a>、<a href="/terms" target="_blank" rel="noopener noreferrer">服務條款</a>與<a href="/refund" target="_blank" rel="noopener noreferrer">退費說明</a>，同意主辦為報名、付款核對及課程通知處理本表資料。我了解填表不代表已付款或名額確認，課程不承諾接案、訂單或收入。</span></label>
         <button className="cta" type="submit">{busy ? "正在保存報名資料…" : "送出資料，下一步付款 →"}</button>
       </fieldset>
     </form> : <div className="registration-complete" ref={confirmation} tabIndex={-1} role="region" aria-label="報名資料已收件">
