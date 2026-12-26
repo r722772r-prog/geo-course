@@ -1,5 +1,6 @@
 import CourseMascot from "@/components/CourseMascot";
 import MediaProtection from "@/components/MediaProtection";
+import MetaPixel from "@/components/MetaPixel";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { siteConfig } from "@/data/site";
@@ -57,7 +58,7 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(siteConfig.jsonLd) }}
         />
       </head>
-      <body className="min-h-full flex flex-col">{children}<CourseMascot/><MediaProtection /></body>
+      <body className="min-h-full flex flex-col">{children}<CourseMascot/><MediaProtection /><MetaPixel /></body>
     </html>
   );
 }

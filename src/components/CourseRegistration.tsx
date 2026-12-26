@@ -2,12 +2,15 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { paymentUrl, registrationClosesAt, registrationTerm, registrationVersion } from "@/lib/course-registration";
+import { courseEvent, courseValue, trackPixel } from "@/lib/meta-pixel";
 import "./course-registration.css";
 
 const CITIES = ["臺北市","新北市","基隆市","桃園市","新竹市","新竹縣","苗栗縣","臺中市","彰化縣","南投縣","雲林縣","嘉義市","嘉義縣","臺南市","高雄市","屏東縣","宜蘭縣","花蓮縣","臺東縣","澎湖縣","金門縣","連江縣","海外"];
 
 const STORE_KEY = "course-registration-2027-01";
 const FEE = `NT$${registrationTerm.amount.toLocaleString("en-US")}`;
+// 廣告追蹤：按任何一個藍新付款連結都算「點付款」。只送事件名稱、課名和金額，不送個資。
+const payClick = () => trackPixel("InitiateCheckout", courseValue);
 
 export default function CourseRegistration() {
   const requestId = useRef("");
@@ -55,6 +58,7 @@ export default function CourseRegistration() {
       }
       if (result.paymentUrl && result.paymentUrl !== paymentUrl) throw new Error("付款連結無法確認，請聯絡主辦。");
       setSaved({ id: result.id, paymentUrl: result.paymentUrl });
+      trackPixel("Lead", courseEvent); // 廣告追蹤：填表成功（只有這次新送出才算，重新整理不會再算一次；不送登記編號和個資）
       try { window.localStorage.setItem(STORE_KEY, JSON.stringify({ id: result.id })); } catch { /* 存不了也沒關係 */ }
       requestAnimationFrame(() => { confirmation.current?.scrollIntoView({ block: "start" }); confirmation.current?.focus({ preventScroll: true }); });
     } catch (err) {
@@ -64,7 +68,7 @@ export default function CourseRegistration() {
   }
   return <div className="course-registration">
     <div className="registration-intro"><p className="eyebrow">REGISTRATION</p><h3>先留下資料，再完成付款</h3><p>AI IP 兩日班｜2027/1/23–24 全程線上，1/27 晚上回顧。</p><p><strong>學費 {FEE}。</strong><br/>工具費另自購約 NT$1,500。付款截止為 2027/1/22 23:59。</p><ol aria-label="報名步驟"><li>填寫下方資料</li><li>收件成功後前往藍新</li><li>主辦核款後通知確認</li></ol>
-      {open && !saved && <p className="registration-direct"><strong>已經填過表，付款頁沒有跳出來？</strong><br/><a href={paymentUrl} target="_blank" rel="noopener noreferrer">直接到藍新付款 {FEE} ↗</a><br/>付款時請填跟報名表一樣的姓名和手機，我們才對得起來。還沒填表的話，請先填下面的表。</p>}</div>
+      {open && !saved && <p className="registration-direct"><strong>已經填過表，付款頁沒有跳出來？</strong><br/><a href={paymentUrl} onClick={payClick} target="_blank" rel="noopener noreferrer">直接到藍新付款 {FEE} ↗</a><br/>付款時請填跟報名表一樣的姓名和手機，我們才對得起來。還沒填表的話，請先填下面的表。</p>}</div>
     {!saved ? <form onSubmit={submit} aria-label="AI IP 兩日班報名表">
       <fieldset disabled={busy}><legend className="sr-only">報名與聯絡資料</legend>
         <div className="registration-fields">
@@ -85,12 +89,12 @@ export default function CourseRegistration() {
       </fieldset>
     </form> : <div className="registration-complete" ref={confirmation} tabIndex={-1} role="region" aria-label="報名資料已收件">
       <p className="eyebrow">資料已保存 · 尚待付款與核對</p><h3>報名資料已收件</h3><p>登記編號：<strong>{saved.id}</strong><br/>請保存此編號，方便聯絡查詢。</p>
-      {saved.paymentUrl && Date.now() <= Date.parse(registrationClosesAt) ? <><p>下一步前往藍新支付 <strong>{FEE}</strong>。請填與報名表相同的姓名與手機；若你已完成付款，請勿重複繳費。</p><a className="cta" href={saved.paymentUrl} target="_blank" rel="noopener noreferrer">前往藍新付款 {FEE} ↗</a><p>按了沒有反應？請長按上面的按鈕，選「在瀏覽器開啟」。這個付款連結會一直留在這一頁，晚一點回來也找得到。</p></> : <p>本期付款期限已到，請聯絡主辦核對，勿使用舊連結付款。</p>}
+      {saved.paymentUrl && Date.now() <= Date.parse(registrationClosesAt) ? <><p>下一步前往藍新支付 <strong>{FEE}</strong>。請填與報名表相同的姓名與手機；若你已完成付款，請勿重複繳費。</p><a className="cta" href={saved.paymentUrl} onClick={payClick} target="_blank" rel="noopener noreferrer">前往藍新付款 {FEE} ↗</a><p>按了沒有反應？請長按上面的按鈕，選「在瀏覽器開啟」。這個付款連結會一直留在這一頁，晚一點回來也找得到。</p></> : <p>本期付款期限已到，請聯絡主辦核對，勿使用舊連結付款。</p>}
       <p>付款由藍新金流處理；本頁不會自動判定付款成功。付款成功後，確認信會寄到你填的 Email，信裡有課程 LINE 社群怎麼加和課前準備。沒收到請先看垃圾信匣，還是沒有，請以登記編號聯絡官方 LINE。</p>
     </div>}
     <p className="registration-error" role="status" aria-live="polite">{error}</p>
-    {open && !saved && fallback === "duplicate" && <div className="registration-direct"><p><strong>這支手機之前已經填過表了，不用再填一次。</strong><br/>還沒付款的話，直接付款就好：</p><a className="cta" href={paymentUrl} target="_blank" rel="noopener noreferrer">前往藍新付款 {FEE} ↗</a><p>付款時請填跟報名表一樣的姓名和手機。已經付過的話請不要重複付款。</p></div>}
-    {open && !saved && fallback === "unsaved" && <div className="registration-direct"><p><strong>資料暫時沒有存成功。</strong><br/>可以再按一次送出。急著付款的話也可以先付，付款時填的姓名、手機和 Email 我們會拿來核對，之後再補報名資料。</p><a className="cta" href={paymentUrl} target="_blank" rel="noopener noreferrer">先到藍新付款 {FEE} ↗</a></div>}
+    {open && !saved && fallback === "duplicate" && <div className="registration-direct"><p><strong>這支手機之前已經填過表了，不用再填一次。</strong><br/>還沒付款的話，直接付款就好：</p><a className="cta" href={paymentUrl} onClick={payClick} target="_blank" rel="noopener noreferrer">前往藍新付款 {FEE} ↗</a><p>付款時請填跟報名表一樣的姓名和手機。已經付過的話請不要重複付款。</p></div>}
+    {open && !saved && fallback === "unsaved" && <div className="registration-direct"><p><strong>資料暫時沒有存成功。</strong><br/>可以再按一次送出。急著付款的話也可以先付，付款時填的姓名、手機和 Email 我們會拿來核對，之後再補報名資料。</p><a className="cta" href={paymentUrl} onClick={payClick} target="_blank" rel="noopener noreferrer">先到藍新付款 {FEE} ↗</a></div>}
     <p className="registration-contact">已填表、已付款或需要協助？<a href="https://line.me/R/ti/p/@740meybx" target="_blank" rel="noopener noreferrer">聯絡官方 LINE</a>，請勿重複報名。</p>
   </div>;
 }
